@@ -83,6 +83,7 @@ body{
     flex-flow: column;
 }
 #log {
+	display: none;
     position: fixed;
     right: 2vh;
     top: 2vh;
