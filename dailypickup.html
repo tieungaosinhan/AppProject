@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<title>Daily Pickup</title>
+	<link rel="icon" href="https://blogger.googleusercontent.com/img/a/AVvXsEgRvoTszWzSMLqgba61znFonfD7fVajn0jkIVHdGCd6ubnjm0PKcKpxS1N4HewNdyh7xe29MzDaCVhN3-g3wWgXnhSsxv6ygUIql651cojauZMikRijStVUWkSTtu41Hrt9u8-qv-u7aF19OfZwA1U734wuPwIjnv3EoSyr8d3yRBMv2WCjSH_0kbdmOVk" sizes="16x16 32x32 48x48" type="image/png">
+	<link rel="apple-touch-icon" href="https://blogger.googleusercontent.com/img/a/AVvXsEiC9LQeBxH0H3HnpO4PUEjJ-mz28cgDYtxsY2a8ddNkby6UW4cPb5-btL25jE29YPUncsVXTmx9fkIecCErhAK07VZ5ydbUCzyuvbWKh2OYAUwGR0vZJJI5Pr0CGaMF8lKY04ilgJNhWua7JoLBqJCUGvjlRDgjPUZ7Oiihh9fC5_K7BWpcLOCJZbWmmSw" sizes="180x180">
+	<link rel="icon" href="https://blogger.googleusercontent.com/img/a/AVvXsEiC9LQeBxH0H3HnpO4PUEjJ-mz28cgDYtxsY2a8ddNkby6UW4cPb5-btL25jE29YPUncsVXTmx9fkIecCErhAK07VZ5ydbUCzyuvbWKh2OYAUwGR0vZJJI5Pr0CGaMF8lKY04ilgJNhWua7JoLBqJCUGvjlRDgjPUZ7Oiihh9fC5_K7BWpcLOCJZbWmmSw" sizes="192x192" type="image/png">
+	<link rel="icon" href="https://blogger.googleusercontent.com/img/a/AVvXsEiC9LQeBxH0H3HnpO4PUEjJ-mz28cgDYtxsY2a8ddNkby6UW4cPb5-btL25jE29YPUncsVXTmx9fkIecCErhAK07VZ5ydbUCzyuvbWKh2OYAUwGR0vZJJI5Pr0CGaMF8lKY04ilgJNhWua7JoLBqJCUGvjlRDgjPUZ7Oiihh9fC5_K7BWpcLOCJZbWmmSw" sizes="512x512" type="image/png">
+	<link rel="stylesheet" href="daily.css">
+	<link rel="stylesheet" href="style.css">
+	<!-- Firebase App (core) -->
+	<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+	<!-- Firestore -->
+	<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+	<!--link rel="manifest" href="/site.webmanifest"-->
+	<script src="https://tieungaosinhan.web.app/config.js"></script>
+	<style>
+		* {
+			transition: none !important;
+		}
+		.cardbox.show .text{
+			display: none;
+		}
+		.fade-out {
+			opacity: 0;
+			transition: opacity 0.5s ease;
+		}
+		.cardbox.show .imgbox{
+			width: 100% !important;
+			padding: 0 !important;
+			margin: 0!important;
+		}
+		#backlog {
+			position: fixed;
+			right: 2vh;
+			bottom: 2vh;
+			height: 5vh;
+			width: 5vh;
+			opacity: 0.5;
+			border-radius: 50%;
+			cursor: pointer;
+			box-shadow: inset 0 0 0.5vw rgba(0, 0, 0, 0.5);
+			background-color: #fff;
+			z-index: 9999;
+		}
+		#popupLayer{
+			flex-flow: column;
+			text-align: left;
+			padding: 2vh 2vw;
+		}
+	</style>
+</head>
+
+<body>
+<div id="loadingLayer">Loading...</div>
+<button id="log"><></button>
+<button id="backlog">+</button>
+<div id="popupLayer" class="none"></div>
+<div class="container">
+	<div class="header" id="header-content">
+		<div id="quote-box">
+			<div class="quote" id ="en"></div>
+			<div class="quote none" id ="vi"></div>
+			<div class="author" id="author"></div>
+		</div>
+	</div>
+	<div class="result" id="result">
+		<div class="cardbox">
+			<div class="text">
+				<div class="cardname"></div>
+				<div class="feature"></div>
+			</div>
+			<div class = "imgbox"></div>
+		</div>
+		<div class="meaning"></div>
+	</div>
+</div>
+
+<!--script src="js/public.js"></script-->
+<script src="https://tieungaosinhan.web.app/template.js"></script>
+<script src="https://tieungaosinhan.web.app/Meaning.js"></script>
+<script src="https://tieungaosinhan.web.app/OpenJs.js"></script>
+<script src="https://tieungaosinhan.web.app/Qtrack.js"></script>
+<script type = "module">
+	const today = new Date();
+	const local = new Date(today.toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
+	const dateStr = `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2,"0")}-${String(local.getDate()).padStart(2,"0")}`;
+	const hour = local.getHours();
+	
+	const myCollection = `AppProject`; // tên collection trong Firestore AppProject || QuoteSet
+	const myDoc = `D-${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2,"0")}`; // tên document trong collection
+
+	async function getData(myCollection, myDoc) {
+		const Collection = db.collection(myCollection); // truy cập collection
+		const Doc = Collection.doc(myDoc); // truy cập document
+	
+	// Gọi Firestore		
+		const docSnap = await Doc.get();
+		const check = docSnap.data();
+		
+		if (docSnap.exists) {
+			if (check.hasOwnProperty("data")) {
+				return check.data;
+			} else return check;
+		} else {
+			await Doc.set();
+			return null;
+		}
+	}
+	
+	async function getDatabyField(myCollection, myDoc, myField) {
+		const Collection = db.collection(myCollection); // truy cập collection
+		const Doc = Collection.doc(myDoc);						 // truy cập document
+
+		const docSnap = await Doc.get();
+
+		if (docSnap.exists) {
+			const data = docSnap.data();
+			if (myField && data.hasOwnProperty(myField)) {
+				return data[myField]; // chỉ trả về field cần
+			}
+			return data; // nếu không truyền myField thì trả về toàn bộ
+		} else {
+			await Doc.set({});
+			return null;
+		}
+	}
+
+//	const Meaning = await getData(myCollection, `Meaning`);
+
+	
+	
+	const keys = Object.keys(CardInfo);
+	const i = keys[Math.floor(Math.random() * keys.length)];
+	const name = CardInfo[i].cardname;
+	const feature = CardInfo[i].cardfeature;
+	const side = Math.random() < 0.5 ? "Upright" : "Reversed";
+	const arr = Quotes.filter(q => q.Card.includes(i));
+	const q = arr[Math.floor(Math.random() * arr.length)];
+	const img = CardImg[i][Math.floor(Math.random() * CardImg[i].length)];
+	const imghtml = `<img src="${img.link}" title = "${img.suit}" class="small-img ${side}">`;
+
+	
+	function checkVer(){
+		let ver = "Normal";
+		//if (!data.some(d => d.date === dateStr && d.title === "Daily")) {
+		if (hour >= 9 && hour <=6) {
+			ver = "Morning";
+		};
+		if (hour >= 20) {
+			if (prompt("Ngủ chưa? Y/N") === "Y") {ver = "Evening"} else ver = "Normal";
+		};
+		return ver;
+	};	
+	
+	document.getElementById("en").innerHTML = q.En;
+	document.getElementById("vi").innerHTML = q.Vi;
+	document.getElementById("author").innerHTML = q.Author;
+	document.querySelector(".header").addEventListener("click", e => {
+		document.getElementById("en").classList.toggle("none");
+		document.getElementById("vi").classList.toggle("none");
+	});	
+
+	document.querySelector(`.cardname`).innerHTML = name;
+	document.querySelector(`.feature`).innerHTML = feature;
+	document.querySelector(`.meaning`).innerHTML = Meaning[i][side][checkVer()];
+	
+	document.querySelector(`.imgbox`).innerHTML = imghtml;	
+
+// lấy ảnh vừa gán trong .imgbox
+const myImg = document.querySelector(".imgbox img");
+
+myImg.onload = () => {
+  const layer = document.getElementById("loadingLayer");
+  layer.classList.add("fade-out");
+  setTimeout(() => layer.classList.add("none"), 500);
+};
+
+
+
+	document.getElementById("log").addEventListener("click", e => {
+		document.querySelector(".container").classList.toggle("details");
+	});
+	document.getElementById("backlog").addEventListener("click", e => {
+		let el = document.querySelector("#popupLayer");
+		el.classList.remove("none");
+		let nor = Meaning[i][side].Normal;
+		el.innerHTML = nor;
+		el.addEventListener("click", e => {
+			el.classList.add("none");
+			el.innerHTML = ``;
+		});
+	});
+	document.querySelector(".cardbox").addEventListener("click", e => {
+		document.querySelector(".cardbox").classList.toggle("show");
+	});
+	
+	
+	
+	function applyRandomTheme() {
+		// Tạo màu pastel ngẫu nhiên
+		const randomPastel = () => {
+			const hue = Math.floor(Math.random() * 360);
+			const saturation = 40 + Math.random() * 20;
+			const lightness = 70 + Math.random() * 20;
+			return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+		};
+
+		// Tạo gradient từ 2 màu pastel
+		const randomGradient = () => {
+			const c1 = randomPastel();
+			const c2 = randomPastel();
+			return `linear-gradient(135deg, ${c1}, ${c2})`;
+		};
+
+		// Áp dụng gradient cho body
+		const randomTheme = randomGradient();
+		document.body.style.background = randomTheme;
+	}
+	applyRandomTheme();	
+//	document.querySelector(".imgbox").innerHTML = imghtml;
+	
+/*	
+	const Q = Quotes.Quotes;
+	document.getElementById("loadingLayer").classList.add("none");	
+	let cardKey = Object.keys(cardInfo).sort();
+	const i = Math.floor(Math.random() * 86) + 1;
+	const side = ((Math.floor(Math.random() * 1000) + 1) % 2);
+	let s;
+	if (side === 1) {s = "Upright"} else {s = "Reversed"};
+	Q.forEach(q => {
+		if (q.Card.includes(cardKey[i])) cArr.push(q);
+	});
+	const j = Math.floor(Math.random() * Object.keys(cArr).length);
+	document.getElementById("en").innerHTML = cArr[j].En;
+	document.getElementById("vi").innerHTML = cArr[j].Vi;
+	document.getElementById("author").innerHTML = cArr[j].Author;
+	document.querySelector(".header").addEventListener("click", e => {
+		document.getElementById("en").classList.toggle("none");
+		document.getElementById("vi").classList.toggle("none");
+	});
+	function checkVer(){
+		let ver = "Normal";
+		//if (!data.some(d => d.date === dateStr && d.title === "Daily")) {
+		if (hour >= 9 && hour <=6) {
+			ver = "Morning";
+		};
+		if (hour >= 20) {
+			if (prompt("Ngủ chưa? Y/N") === "Y") {ver = "Evening"} else ver = "Normal";
+		};
+		return ver;
+	};	
+
+	document.querySelector(`.cardname`).innerHTML = `${cardInfo[cardKey[i]].cardname}`;
+	document.querySelector(`.feature`).innerHTML = `${cardInfo[cardKey[i]].cardfeature}`;
+	document.querySelector(`.meaning`).innerHTML = Meaning[cardKey[i]][s][checkVer()];
+	document.querySelector(`.cardbox img`).src = randompic().link;
+	document.querySelector(`.cardbox img`).alt = randompic().suit;
+	document.querySelector(`.cardbox img`).classList.add(`${s}`);
+	
+	
+	function randompic() {
+		const j = Math.floor(Math.random() * CardImg[cardKey[i]].length);
+		return CardImg[cardKey[i]][j];
+	}
+
+	document.getElementById("log").addEventListener("click", e => {
+		document.querySelector(".container").classList.toggle("details");
+	});
+	document.getElementById("backlog").addEventListener("click", e => {
+		let el = document.querySelector("#popupLayer");
+		el.classList.remove("none");
+		let nor = Meaning[cardKey[i]][s].Normal;
+		el.innerHTML = nor;
+		el.addEventListener("click", e => {
+			el.classList.add("none");
+			el.innerHTML = ``;
+		});
+	});
+	document.querySelector(".cardbox").addEventListener("click", e => {
+		document.querySelector(".cardbox").classList.toggle("show");
+	});
+*/
+</script>
+</body>
+</html>
